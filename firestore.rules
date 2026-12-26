@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Firestore security rules for Shawarma POS.
+// Deploy with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userProfile(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return userProfile(request.auth.uid);
+    }
+
+    // Only active staff can use the restaurant data.
+    function isActiveStaff() {
+      return hasProfile() && userData().active == true;
+    }
+
+    function isOwner() {
+      return isActiveStaff() && userData().role == 'owner';
+    }
+
+    function isCashierOrOwner() {
+      return isOwner() || (isActiveStaff() && userData().role == 'cashier');
+    }
+
+    function ownerExists() {
+      return exists(/databases/$(database)/documents/settings/bootstrap);
+    }
+
+    // Role profiles. The document id is the Firebase Auth uid.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+      // First owner on a fresh project, or staff created by an owner.
+      allow create: if signedIn() && (
+        (request.auth.uid == uid && request.resource.data.role == 'owner' && !ownerExists()) ||
+        isOwner()
+      );
+      // Owners manage staff. A user may only update their own push token.
+      allow update: if isOwner() || (
+        request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken'])
+      );
+      allow delete: if isOwner();
+    }
+
+    // One-time owner setup marker. Readable so the login screen can detect it.
+    match /settings/bootstrap {
+      allow read: if true;
+      allow create: if signedIn() &&
+        !ownerExists() &&
+        request.resource.data.ownerConfigured == true &&
+        userProfile(request.auth.uid).role == 'owner' &&
+        userProfile(request.auth.uid).active == true;
+      allow update, delete: if false;
+    }
+
+    // settings/business holds restaurant name, address and shift rule.
+    match /settings/{docId} {
+      allow read: if isActiveStaff();
+      allow write: if isOwner();
+    }
+
+    match /menu/{itemId} {
+      allow read: if isActiveStaff();
+      allow write: if isOwner();
+    }
+
+    // Cashier and owner place orders. Kitchen and cashier move them forward.
+    match /orders/{orderId} {
+      allow read: if isActiveStaff();
+      allow create: if isCashierOrOwner();
+      allow update: if isActiveStaff();
+      allow delete: if isOwner();
+    }
+
+    // Only the owner opens and closes shifts. Staff update counters and activity
+    // on the open shift only.
+    match /shifts/{shiftId} {
+      allow read: if isActiveStaff();
+      allow create: if isOwner();
+      allow update: if isOwner() || (
+        isActiveStaff() &&
+        resource.data.status == 'open' &&
+        request.resource.data.status == 'open'
+      );
+      allow delete: if isOwner();
+    }
+
+    // Archived shift summaries written when the owner closes a shift.
+    match /analytics/{shiftId} {
+      allow read, write: if isOwner();
+    }
+  }
+}

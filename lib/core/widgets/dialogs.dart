@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+
+/// Thin bottom border for app bars.
+PreferredSize appBarDivider() => const PreferredSize(
+  preferredSize: Size.fromHeight(1),
+  child: Divider(height: 1),
+);
+
+/// Short message at the bottom of the screen.
+void showAppSnack(BuildContext context, String message, {bool isError = false}) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      backgroundColor: isError ? AppColors.red : AppColors.ink,
+      duration: Duration(seconds: isError ? 4 : 2),
+      content: Row(
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            color: Colors.white,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message)),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Confirm',
+  String cancelLabel = 'Cancel',
+  bool isDestructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Text(message),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(cancelLabel),
+        ),
+        FilledButton(
+          style: isDestructive
+              ? FilledButton.styleFrom(backgroundColor: AppColors.red)
+              : null,
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Simple single-field text dialog. Returns null when cancelled.
+Future<String?> showTextPromptDialog(
+  BuildContext context, {
+  required String title,
+  required String label,
+  String initialValue = '',
+  String confirmLabel = 'Save',
+  int maxLines = 1,
+}) {
+  final controller = TextEditingController(text: initialValue);
+  return showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 380,
+        child: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: maxLines,
+          decoration: InputDecoration(labelText: label),
+          onSubmitted: maxLines == 1
+              ? (value) => Navigator.of(dialogContext).pop(value)
+              : null,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  ).whenComplete(controller.dispose);
+}
+
+/// Minimal centered progress indicator for short loading states.
+class AppLoading extends StatelessWidget {
+  const AppLoading({super.key, this.message});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+          if (message != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(message!, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Error panel with a retry action.
+class AppErrorView extends StatelessWidget {
+  const AppErrorView({super.key, required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 32, color: AppColors.red),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
