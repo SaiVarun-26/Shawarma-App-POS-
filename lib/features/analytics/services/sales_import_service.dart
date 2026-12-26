@@ -20,7 +20,7 @@ class ImportedLine {
   });
 
   final String name;
-  final MenuCategory? category;
+  final String? category;
   final String variantLabel;
   final int quantity;
   final double unitPrice;
@@ -83,24 +83,24 @@ abstract final class SalesImportService {
       [
         '2026-12-26 13:05',
         'A-1001',
-        'Chicken Shawarma Roll',
+        "Craver's Special",
         'Rolls',
-        'Regular',
+        'Regular Roll',
         '2',
-        '129',
-        '258',
+        '150',
+        '300',
         'UPI',
         'No onion',
       ],
       [
         '2026-12-26 13:05',
         'A-1001',
-        'French Fries',
+        'Cone Shawarma',
         'Quick Bites',
         'Regular',
         '1',
-        '89',
-        '89',
+        '50',
+        '50',
         'UPI',
         '',
       ],
@@ -304,7 +304,7 @@ abstract final class SalesImportService {
       final key = reference.isNotEmpty ? 'ref:$reference' : 'row:$r';
       final line = ImportedLine(
         name: name,
-        category: menuCategoryFromKey(cell(row, categoryCol)),
+        category: categoryFromKey(cell(row, categoryCol)),
         variantLabel: cell(row, variantCol).isEmpty ? 'Regular' : cell(row, variantCol),
         quantity: quantity,
         unitPrice: unitPrice,

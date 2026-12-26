@@ -1,10 +1,10 @@
-import '../../features/menu/domain/menu_seed.dart';
 import 'local_store.dart';
 
-/// Demo accounts and menu used only in Local Mode.
+/// Demo accounts used only in Local Mode.
 ///
 /// In Firebase mode the first Owner is created from the login screen and the
-/// menu is seeded from the Owner's device on first sign-in.
+/// menu is seeded into Firestore from the signed-in device (see
+/// MenuRepository.ensureSeeded).
 abstract final class LocalSeed {
   static const ownerEmail = 'owner@shawarmacraver.com';
   static const ownerPassword = 'owner123';
@@ -46,14 +46,6 @@ abstract final class LocalSeed {
         },
       ]);
       await store.setFlag(StoreKeys.seedUsersFlag);
-    }
-
-    if (!store.isFlagSet(StoreKeys.seedMenuFlag)) {
-      await store.writeList(
-        StoreKeys.menu,
-        buildSeedMenu().map((item) => item.toJson()).toList(),
-      );
-      await store.setFlag(StoreKeys.seedMenuFlag);
     }
   }
 }

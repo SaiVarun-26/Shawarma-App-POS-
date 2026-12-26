@@ -15,14 +15,13 @@ class CartController extends Notifier<CartState> {
   @override
   CartState build() => const CartState();
 
+  String _lineId(MenuItem item, MenuVariant variant, String? note) =>
+      '${item.id}|${variant.variantName}|${note ?? ''}';
+
   void addItem(MenuItem item, MenuVariant variant, {String? note}) {
     final cleanNote = note?.trim().isEmpty ?? true ? null : note!.trim();
-    final existingIndex = state.items.indexWhere(
-      (line) =>
-          line.menuItemId == item.id &&
-          line.variantId == variant.id &&
-          line.note == cleanNote,
-    );
+    final lineId = _lineId(item, variant, cleanNote);
+    final existingIndex = state.items.indexWhere((line) => line.lineId == lineId);
     if (existingIndex != -1) {
       final updated = [...state.items];
       final line = updated[existingIndex];
@@ -31,12 +30,11 @@ class CartController extends Notifier<CartState> {
       return;
     }
     final line = CartItem(
-      lineId: '${item.id}|${variant.id}|${cleanNote ?? ''}',
+      lineId: lineId,
       menuItemId: item.id,
       name: item.name,
       category: item.category,
-      variantId: variant.id,
-      variantLabel: variant.label,
+      variantName: variant.variantName,
       unitPrice: variant.price,
       note: cleanNote,
     );
@@ -74,32 +72,30 @@ class CartController extends Notifier<CartState> {
     final clean = note.trim().isEmpty ? null : note.trim();
     final updated = <CartItem>[];
     for (final line in state.items) {
-      if (line.lineId == lineId) {
-        // Re-key the line so equal item + variant + note merge again.
-        final newLineId = '${line.menuItemId}|${line.variantId}|${clean ?? ''}';
-        final merged = updated.indexWhere((l) => l.lineId == newLineId);
-        if (merged != -1) {
-          final target = updated[merged];
-          updated[merged] = target.copyWith(quantity: target.quantity + line.quantity);
-        } else {
-          updated.add(
-            clean == null
-                ? CartItem(
-                    lineId: newLineId,
-                    menuItemId: line.menuItemId,
-                    name: line.name,
-                    category: line.category,
-                    variantId: line.variantId,
-                    variantLabel: line.variantLabel,
-                    unitPrice: line.unitPrice,
-                    quantity: line.quantity,
-                  )
-                : line.copyWith(note: clean).copyWithLineId(newLineId),
-          );
-        }
-      } else {
+      if (line.lineId != lineId) {
         updated.add(line);
+        continue;
       }
+      // Re-key the line so equal item + variant + note merge again.
+      final newLineId = '${line.menuItemId}|${line.variantName}|${clean ?? ''}';
+      final merged = updated.indexWhere((l) => l.lineId == newLineId);
+      if (merged != -1) {
+        final target = updated[merged];
+        updated[merged] = target.copyWith(quantity: target.quantity + line.quantity);
+        continue;
+      }
+      updated.add(
+        CartItem(
+          lineId: newLineId,
+          menuItemId: line.menuItemId,
+          name: line.name,
+          category: line.category,
+          variantName: line.variantName,
+          unitPrice: line.unitPrice,
+          quantity: line.quantity,
+          note: clean,
+        ),
+      );
     }
     state = state.copyWith(items: updated);
   }
@@ -144,21 +140,5 @@ class CartController extends Notifier<CartState> {
       state = state.copyWith(isPlacing: false);
       rethrow;
     }
-  }
-}
-
-extension on CartItem {
-  CartItem copyWithLineId(String newLineId) {
-    return CartItem(
-      lineId: newLineId,
-      menuItemId: menuItemId,
-      name: name,
-      category: category,
-      variantId: variantId,
-      variantLabel: variantLabel,
-      unitPrice: unitPrice,
-      quantity: quantity,
-      note: note,
-    );
   }
 }

@@ -35,6 +35,7 @@ class CartPanel extends ConsumerWidget {
           .placeOrder(shift: shift, cashier: cashier);
       if (order != null && context.mounted) {
         showAppSnack(context, 'Order #${order.orderNumber} sent to kitchen');
+        if (compact) onClose?.call();
       }
     } catch (error) {
       if (context.mounted) {
@@ -271,8 +272,8 @@ class _CartLineRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(cartControllerProvider.notifier);
     final subtitle = item.note == null
-        ? item.variantLabel
-        : '${item.variantLabel} · ${item.note}';
+        ? item.variantName
+        : '${item.variantName} · ${item.note}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

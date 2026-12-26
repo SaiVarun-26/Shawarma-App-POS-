@@ -8,7 +8,10 @@ import '../../../cart/presentation/cart_controller.dart';
 import '../../../menu/domain/menu_item.dart';
 import 'variant_picker_sheet.dart';
 
-/// Product tile: name, price and a large add button (48x48).
+/// Product tile: name, price and a large ADD button.
+///
+/// Single-variant products are added immediately. Products with several
+/// variants open the variant bottom sheet (never duplicated as products).
 class ProductCard extends ConsumerWidget {
   const ProductCard({super.key, required this.item, this.enabled = true});
 
@@ -30,7 +33,7 @@ class ProductCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AppCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       onTap: enabled ? () => _add(context, ref) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,13 +44,14 @@ class ProductCard extends ConsumerWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w600,
                 height: 1.25,
                 color: enabled ? AppColors.ink : AppColors.inkFaint,
               ),
             ),
           ),
+          const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -67,6 +71,8 @@ class ProductCard extends ConsumerWidget {
                       ),
                     Text(
                       formatMoney(item.startingPrice),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -77,21 +83,28 @@ class ProductCard extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
               Tooltip(
                 message: 'Add ${item.name}',
                 child: SizedBox(
-                  width: 48,
-                  height: 48,
+                  width: 64,
+                  height: 44,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
+                      minimumSize: const Size(64, 44),
                       padding: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Roboto',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                     onPressed: enabled ? () => _add(context, ref) : null,
-                    child: const Icon(Icons.add, size: 26),
+                    child: const Text('ADD'),
                   ),
                 ),
               ),

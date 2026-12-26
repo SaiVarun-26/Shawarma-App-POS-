@@ -62,7 +62,9 @@ class OrderItem {
 
   final String menuItemId;
   final String name;
-  final MenuCategory? category;
+
+  /// Menu category name at the time of the order (for example "Rolls").
+  final String? category;
   final String variantLabel;
   final double unitPrice;
   final int quantity;
@@ -73,7 +75,7 @@ class OrderItem {
   Map<String, dynamic> toJson() => {
     'menuItemId': menuItemId,
     'name': name,
-    'category': category?.name,
+    'category': category,
     'variantLabel': variantLabel,
     'unitPrice': unitPrice,
     'quantity': quantity,
@@ -84,7 +86,7 @@ class OrderItem {
     return OrderItem(
       menuItemId: json['menuItemId'] as String? ?? '',
       name: json['name'] as String? ?? '',
-      category: menuCategoryFromKey(json['category']),
+      category: categoryFromKey(json['category']),
       variantLabel: json['variantLabel'] as String? ?? '',
       unitPrice: (json['unitPrice'] as num?)?.toDouble() ?? 0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,

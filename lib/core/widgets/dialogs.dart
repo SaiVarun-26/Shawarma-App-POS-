@@ -8,6 +8,37 @@ PreferredSize appBarDivider() => const PreferredSize(
   child: Divider(height: 1),
 );
 
+/// Bottom sheet with drag handle, rounded top corners, safe area and keyboard
+/// padding. Used for forms and editors so they stay reachable on phones.
+Future<T?> showAppSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    constraints: const BoxConstraints(maxWidth: 640),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) {
+      final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.92;
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: builder(sheetContext),
+        ),
+      );
+    },
+  );
+}
+
 /// Short message at the bottom of the screen.
 void showAppSnack(BuildContext context, String message, {bool isError = false}) {
   final messenger = ScaffoldMessenger.of(context);

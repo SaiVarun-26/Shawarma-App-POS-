@@ -91,13 +91,18 @@ void main() {
       // Cashier takes an order with a variant and UPI.
       await signIn(tester, LocalSeed.cashierEmail, LocalSeed.cashierPassword);
       expect(find.text('Point of Sale'), findsOneWidget);
-      await tester.tap(find.text('Chicken Shawarma Roll'));
+      // Rolls is the default category and shows the seeded menu.
+      expect(find.text('Rolls'), findsWidgets);
+      await tester.tap(find.text("Craver's Special"));
       await tester.pumpAndSettle();
       expect(find.text('Choose a variant'), findsOneWidget);
-      await tester.tap(find.text('Regular'));
+      expect(find.text('Regular Roll'), findsOneWidget);
+      expect(find.text('Full Meat Roll'), findsOneWidget);
+      await tester.tap(find.text('Regular Roll'));
       await tester.pumpAndSettle();
       expect(find.text('Current order'), findsOneWidget);
       expect(find.text('Next #1'), findsOneWidget);
+      expect(find.text('₹150'), findsWidgets);
       await tester.tap(find.text('UPI'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('PLACE ORDER'));
@@ -112,6 +117,7 @@ void main() {
       expect(find.text('Order status'), findsOneWidget);
       expect(find.text('#1'), findsOneWidget);
       expect(find.text('Preparing'), findsOneWidget);
+      expect(find.text("1 x Craver's Special (Regular Roll)"), findsOneWidget);
       await signOut(tester);
 
       // Chef accepts the order and marks it ready.
@@ -149,8 +155,8 @@ void main() {
       // Owner sees the collected revenue and closes the shift.
       await signIn(tester, LocalSeed.ownerEmail, LocalSeed.ownerPassword);
       expect(find.text('CURRENT SHIFT REVENUE'), findsOneWidget);
-      expect(find.textContaining('₹129'), findsWidgets);
-      expect(find.text('1. Chicken Shawarma Roll'), findsOneWidget);
+      expect(find.textContaining('₹150'), findsWidgets);
+      expect(find.text("1. Craver's Special"), findsOneWidget);
       await tester.tap(find.text('Analytics').first);
       await tester.pumpAndSettle();
       expect(find.text('Peak hours'), findsOneWidget);
@@ -177,12 +183,15 @@ void main() {
       expect(orders.first['status'], OrderStatus.collected.name);
       expect(orders.first['paymentMethod'], PaymentMethod.upi.name);
       expect(orders.first['orderNumber'], 1);
-      expect(orders.first['total'], 129);
+      expect(orders.first['total'], 150);
+      final storedItems = orders.first['items'] as List;
+      expect((storedItems.first as Map)['variantLabel'], 'Regular Roll');
+      expect((storedItems.first as Map)['category'], 'Rolls');
       final shifts = store.readList(StoreKeys.shifts);
       expect(shifts.length, 1);
       expect(shifts.first['status'], 'closed');
       final summary = shifts.first['summary'] as Map<String, dynamic>;
-      expect(summary['totalRevenue'], 129);
+      expect(summary['totalRevenue'], 150);
       expect(summary['completedOrders'], 1);
 
       // Let snackbar timers finish and dispose the app.
@@ -197,12 +206,20 @@ void main() {
   ) async {
     await pumpApp(tester);
     await signIn(tester, LocalSeed.ownerEmail, LocalSeed.ownerPassword);
+
+    // The exact 54-product menu is seeded; no placeholder item remains.
+    final seeded = store.readList(StoreKeys.menu);
+    expect(seeded.length, 54);
+    expect(seeded.any((row) => row['name'] == 'Chicken Shawarma Roll'), isFalse);
+
     await tester.tap(find.text('Menu').first);
     await tester.pumpAndSettle();
     expect(find.text('Menu management'), findsOneWidget);
-    expect(find.text('Chicken Shawarma Roll'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Edit Chicken Shawarma Roll'));
+    expect(find.text('54 items · tap an item to edit its price, variants or category'), findsOneWidget);
+    // The first visible item is the Rolls product with display order 1.
+    expect(find.text("Craver's Special"), findsOneWidget);
+    expect(find.textContaining('Rolls · order 1'), findsWidgets);
+    await tester.tap(find.text("Craver's Special"));
     await tester.pumpAndSettle();
     expect(find.text('Edit menu item'), findsOneWidget);
     await tester.tap(find.text('Add variant'));
@@ -213,15 +230,21 @@ void main() {
     final priceFields = find.widgetWithText(TextField, 'Price');
     await tester.enterText(nameFields.last, 'Family Pack');
     await tester.enterText(priceFields.last, '249');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save changes'));
     await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
     await tester.pumpAndSettle();
 
     final saved = store.readList(StoreKeys.menu).firstWhere(
-      (row) => row['id'] == 'rolls-chicken-shawarma-roll',
+      (row) => row['id'] == 'rolls-cravers-special',
     );
+    expect(saved['category'], 'Rolls');
+    expect(saved['available'], true);
+    expect(saved['displayOrder'], 1);
+    expect(saved['description'], isA<String>());
+    expect(saved['imageUrl'], isA<String>());
     final variants = saved['variants'] as List;
-    expect(variants.length, 4);
-    expect((variants.last as Map)['label'], 'Family Pack');
+    expect(variants.length, 3);
+    expect((variants.last as Map)['variantName'], 'Family Pack');
     expect((variants.last as Map)['price'], 249);
 
     await tester.pump(const Duration(seconds: 6));

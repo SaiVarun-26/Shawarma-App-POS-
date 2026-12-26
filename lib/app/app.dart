@@ -21,12 +21,13 @@ class _ShawarmaPosAppState extends ConsumerState<ShawarmaPosApp> {
     final router = ref.watch(routerProvider);
     final user = ref.watch(currentUserProvider).value;
 
-    // Seed the menu once per signed-in session when the menu is empty.
+    // Seed the menu once per signed-in session when this build has no seed
+    // of the current menu version yet.
     if (user != null && _bootstrappedUid != user.uid) {
       _bootstrappedUid = user.uid;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        seedMenuIfEmpty(ref);
+        seedMenuIfNeeded(ref);
       });
     }
 

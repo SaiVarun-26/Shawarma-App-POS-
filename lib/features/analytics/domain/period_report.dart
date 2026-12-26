@@ -1,4 +1,3 @@
-import '../../menu/domain/menu_item.dart';
 import '../../orders/domain/order.dart';
 import 'analytics.dart';
 
@@ -121,11 +120,13 @@ abstract final class PeriodReportCalculator {
       hourly[time.hour] += 1;
       for (final item in order.items) {
         itemsSold += item.quantity;
-        if (item.category != null &&
-            AnalyticsCalculator.shawarmaCategories.contains(item.category)) {
+        final categoryName = item.category?.trim() ?? '';
+        if (AnalyticsCalculator.shawarmaCategories.contains(
+          categoryName.toLowerCase(),
+        )) {
           shawarmas += item.quantity;
         }
-        final categoryLabel = item.category?.label ?? 'Other';
+        final categoryLabel = categoryName.isEmpty ? 'Other' : categoryName;
         categories
             .putIfAbsent(categoryLabel, () => _Counter(categoryLabel))
             .add(item.quantity, item.lineTotal);

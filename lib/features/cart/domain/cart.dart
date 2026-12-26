@@ -1,4 +1,3 @@
-import '../../menu/domain/menu_item.dart';
 import '../../orders/domain/order.dart';
 
 /// One line of the cashier cart. A line is identified by menu item, variant
@@ -9,8 +8,7 @@ class CartItem {
     required this.menuItemId,
     required this.name,
     required this.category,
-    required this.variantId,
-    required this.variantLabel,
+    required this.variantName,
     required this.unitPrice,
     this.quantity = 1,
     this.note,
@@ -19,9 +17,12 @@ class CartItem {
   final String lineId;
   final String menuItemId;
   final String name;
-  final MenuCategory category;
-  final String variantId;
-  final String variantLabel;
+
+  /// Menu category name (for example "Rolls").
+  final String category;
+
+  /// Variant chosen by the cashier (for example "Full Meat Roll").
+  final String variantName;
   final double unitPrice;
   final int quantity;
 
@@ -36,8 +37,7 @@ class CartItem {
       menuItemId: menuItemId,
       name: name,
       category: category,
-      variantId: variantId,
-      variantLabel: variantLabel,
+      variantName: variantName,
       unitPrice: unitPrice,
       quantity: quantity ?? this.quantity,
       note: clearNote ? null : (note ?? this.note),
@@ -49,7 +49,7 @@ class CartItem {
       menuItemId: menuItemId,
       name: name,
       category: category,
-      variantLabel: variantLabel,
+      variantLabel: variantName,
       unitPrice: unitPrice,
       quantity: quantity,
       note: note,

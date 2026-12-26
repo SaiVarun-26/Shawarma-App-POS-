@@ -1,141 +1,269 @@
 import 'menu_item.dart';
 
-/// Seed data for the Shawarma Craver menu.
+/// Version of the seeded Shawarma Craver menu.
 ///
-/// Prices are an editable starting point. The Owner can change names, variants
-/// and prices from Menu Management; the app never overwrites an existing menu.
+/// Bump this number when the menu data changes. On the next sign-in the menu
+/// collection is replaced with [buildSeedMenu] when the stored version is
+/// lower. Owner edits are never overwritten while the version is current.
+const int menuSeedVersion = 2;
+
+/// The complete Shawarma Craver menu: 54 products in 9 categories.
+///
+/// This is only the seed data for the Firestore `menu` collection. Every
+/// screen loads the menu from the repository, so the Owner can edit prices,
+/// variants, availability, categories and order without an app update.
 List<MenuItem> buildSeedMenu() {
   final items = <MenuItem>[];
-  var sortOrder = 0;
+  var displayOrder = 0;
 
-  void add(MenuCategory category, String name, List<(String, double)> variants) {
-    final slug = _slug(name);
-    final itemId = '${category.name}-$slug';
+  void add(
+    String category,
+    String name,
+    List<(String, double)> variants, {
+    String description = '',
+  }) {
+    displayOrder += 1;
+    final itemId = '${_slug(category)}-${_slug(name)}';
     items.add(
       MenuItem(
         id: itemId,
-        name: name,
         category: category,
-        sortOrder: sortOrder++,
+        name: name,
+        description: description,
+        available: true,
+        displayOrder: displayOrder,
         variants: [
-          for (var i = 0; i < variants.length; i++)
-            MenuVariant(
-              id: '${itemId}_${_slug(variants[i].$1)}',
-              label: variants[i].$1,
-              price: variants[i].$2,
-            ),
+          for (final variant in variants)
+            MenuVariant(variantName: variant.$1, price: variant.$2),
         ],
       ),
     );
   }
 
-  const rollVariants = ['Arabian', 'Regular', 'Full Meat'];
-  const plateVariants = ['Regular', 'Full Meat', 'Jumbo', 'Jumbo Full Meat'];
+  const rollVariants = ['Regular Roll', 'Full Meat Roll'];
+  const plateVariants = [
+    'Regular Plate',
+    'Full Meat Plate',
+    'Jumbo Regular Plate',
+    'Jumbo Full Meat Plate',
+  ];
+  const portionVariants = ['Quarter', 'Half', 'Full'];
+  const singleVariant = 'Regular';
 
-  // Rolls
-  add(MenuCategory.rolls, 'Chicken Shawarma Roll', [
-    (rollVariants[0], 99),
-    (rollVariants[1], 129),
-    (rollVariants[2], 169),
+  // ---------------------------------------------------------------------------
+  // Rolls: 16 products, two variants each.
+  // ---------------------------------------------------------------------------
+  const rolls = MenuCategories.rolls;
+  add(rolls, "Craver's Special", [(rollVariants[0], 150), (rollVariants[1], 180)]);
+  add(rolls, 'Arabian', [(rollVariants[0], 100), (rollVariants[1], 120)]);
+  add(rolls, 'BBQ', [(rollVariants[0], 120), (rollVariants[1], 140)]);
+  add(rolls, 'Peri Peri', [(rollVariants[0], 120), (rollVariants[1], 140)]);
+  add(rolls, 'Spicy Fiery', [(rollVariants[0], 120), (rollVariants[1], 140)]);
+  add(rolls, 'Jalapeno Tango', [(rollVariants[0], 120), (rollVariants[1], 140)]);
+  add(rolls, 'Cheesy Jalapeno', [(rollVariants[0], 130), (rollVariants[1], 150)]);
+  add(rolls, 'Chilly Cheese', [(rollVariants[0], 130), (rollVariants[1], 150)]);
+  add(rolls, 'Melted Cheese', [(rollVariants[0], 130), (rollVariants[1], 150)]);
+  add(rolls, 'Mexican Cheese', [(rollVariants[0], 130), (rollVariants[1], 150)]);
+  add(rolls, 'Mint Cheese', [(rollVariants[0], 130), (rollVariants[1], 150)]);
+  add(rolls, 'Thousand Island', [(rollVariants[0], 140), (rollVariants[1], 160)]);
+  add(rolls, 'Tandoori Mayo', [(rollVariants[0], 140), (rollVariants[1], 160)]);
+  add(rolls, 'Golden Shawarma', [(rollVariants[0], 140), (rollVariants[1], 160)]);
+  add(rolls, 'Triangle Love Story', [(rollVariants[0], 140), (rollVariants[1], 160)]);
+  add(rolls, 'Chipotle Southwest', [(rollVariants[0], 140), (rollVariants[1], 160)]);
+
+  // ---------------------------------------------------------------------------
+  // Plates: 16 products, four variants each.
+  // ---------------------------------------------------------------------------
+  const plates = MenuCategories.plates;
+  add(plates, "Craver's Special", [
+    (plateVariants[0], 220),
+    (plateVariants[1], 260),
+    (plateVariants[2], 260),
+    (plateVariants[3], 300),
   ]);
-  add(MenuCategory.rolls, 'Special Chicken Shawarma Roll', [
-    (rollVariants[0], 119),
-    (rollVariants[1], 149),
-    (rollVariants[2], 189),
+  add(plates, 'Arabian', [
+    (plateVariants[0], 170),
+    (plateVariants[1], 200),
+    (plateVariants[2], 210),
+    (plateVariants[3], 240),
   ]);
-  add(MenuCategory.rolls, 'Mexican Shawarma Roll', [
-    (rollVariants[0], 119),
-    (rollVariants[1], 149),
-    (rollVariants[2], 189),
+  add(plates, 'BBQ', [
+    (plateVariants[0], 180),
+    (plateVariants[1], 210),
+    (plateVariants[2], 220),
+    (plateVariants[3], 250),
   ]);
-  add(MenuCategory.rolls, 'Peri Peri Shawarma Roll', [
-    (rollVariants[0], 119),
-    (rollVariants[1], 149),
-    (rollVariants[2], 189),
+  add(plates, 'Peri Peri', [
+    (plateVariants[0], 180),
+    (plateVariants[1], 210),
+    (plateVariants[2], 220),
+    (plateVariants[3], 250),
   ]);
-  add(MenuCategory.rolls, 'Cheese Shawarma Roll', [
-    (rollVariants[0], 139),
-    (rollVariants[1], 169),
-    (rollVariants[2], 209),
+  add(plates, 'Spicy Fiery', [
+    (plateVariants[0], 180),
+    (plateVariants[1], 210),
+    (plateVariants[2], 220),
+    (plateVariants[3], 250),
   ]);
-  add(MenuCategory.rolls, 'Paneer Shawarma Roll', [
-    (rollVariants[0], 109),
-    (rollVariants[1], 139),
-    (rollVariants[2], 179),
+  add(plates, 'Jalapeno Tango', [
+    (plateVariants[0], 190),
+    (plateVariants[1], 220),
+    (plateVariants[2], 230),
+    (plateVariants[3], 260),
+  ]);
+  add(plates, 'Cheesy Jalapeno', [
+    (plateVariants[0], 200),
+    (plateVariants[1], 230),
+    (plateVariants[2], 240),
+    (plateVariants[3], 270),
+  ]);
+  add(plates, 'Chilly Cheese', [
+    (plateVariants[0], 200),
+    (plateVariants[1], 230),
+    (plateVariants[2], 240),
+    (plateVariants[3], 270),
+  ]);
+  add(plates, 'Melted Cheese', [
+    (plateVariants[0], 200),
+    (plateVariants[1], 230),
+    (plateVariants[2], 240),
+    (plateVariants[3], 270),
+  ]);
+  add(plates, 'Mexican Cheese', [
+    (plateVariants[0], 200),
+    (plateVariants[1], 230),
+    (plateVariants[2], 240),
+    (plateVariants[3], 270),
+  ]);
+  add(plates, 'Mint Cheese', [
+    (plateVariants[0], 200),
+    (plateVariants[1], 230),
+    (plateVariants[2], 240),
+    (plateVariants[3], 270),
+  ]);
+  add(plates, 'Thousand Island', [
+    (plateVariants[0], 210),
+    (plateVariants[1], 240),
+    (plateVariants[2], 250),
+    (plateVariants[3], 280),
+  ]);
+  add(plates, 'Tandoori Mayo', [
+    (plateVariants[0], 210),
+    (plateVariants[1], 240),
+    (plateVariants[2], 250),
+    (plateVariants[3], 280),
+  ]);
+  add(plates, 'Golden Shawarma', [
+    (plateVariants[0], 210),
+    (plateVariants[1], 240),
+    (plateVariants[2], 250),
+    (plateVariants[3], 280),
+  ]);
+  add(plates, 'Triangle Love Story', [
+    (plateVariants[0], 210),
+    (plateVariants[1], 240),
+    (plateVariants[2], 250),
+    (plateVariants[3], 280),
+  ]);
+  add(plates, 'Chipotle Southwest', [
+    (plateVariants[0], 210),
+    (plateVariants[1], 240),
+    (plateVariants[2], 250),
+    (plateVariants[3], 280),
   ]);
 
-  // Plates
-  add(MenuCategory.plates, 'Chicken Shawarma Plate', [
-    (plateVariants[0], 149),
-    (plateVariants[1], 199),
-    (plateVariants[2], 249),
-    (plateVariants[3], 299),
+  // ---------------------------------------------------------------------------
+  // Grills: 3 products, Quarter / Half / Full.
+  // ---------------------------------------------------------------------------
+  const grills = MenuCategories.grills;
+  add(grills, 'Regular Grill', [
+    (portionVariants[0], 150),
+    (portionVariants[1], 260),
+    (portionVariants[2], 460),
   ]);
-  add(MenuCategory.plates, 'Special Chicken Shawarma Plate', [
-    (plateVariants[0], 169),
-    (plateVariants[1], 219),
-    (plateVariants[2], 269),
-    (plateVariants[3], 329),
+  add(grills, 'Peri Peri Grill', [
+    (portionVariants[0], 160),
+    (portionVariants[1], 270),
+    (portionVariants[2], 470),
   ]);
-  add(MenuCategory.plates, 'Mexican Shawarma Plate', [
-    (plateVariants[0], 169),
-    (plateVariants[1], 219),
-    (plateVariants[2], 269),
-    (plateVariants[3], 329),
-  ]);
-  add(MenuCategory.plates, 'Paneer Shawarma Plate', [
-    (plateVariants[0], 159),
-    (plateVariants[1], 209),
-    (plateVariants[2], 259),
-    (plateVariants[3], 309),
+  add(grills, 'Craver Spl Grill', [
+    (portionVariants[0], 170),
+    (portionVariants[1], 280),
+    (portionVariants[2], 480),
   ]);
 
-  // Grills
-  add(MenuCategory.grills, 'Chicken Tikka Grill', [('Regular', 179), ('Full', 299)]);
-  add(MenuCategory.grills, 'Paneer Tikka Grill', [('Regular', 169), ('Full', 289)]);
-  add(MenuCategory.grills, 'Chicken Seekh Grill', [('Regular', 189), ('Full', 319)]);
-  add(MenuCategory.grills, 'Chicken Wings Grill', [('Regular', 159), ('Full', 279)]);
-  add(MenuCategory.grills, 'Mixed Grill Platter', [('Regular', 299), ('Full', 499)]);
+  // ---------------------------------------------------------------------------
+  // Tandoori: 3 products, Quarter / Half / Full.
+  // ---------------------------------------------------------------------------
+  const tandoori = MenuCategories.tandoori;
+  add(tandoori, 'Regular Tandoori', [
+    (portionVariants[0], 140),
+    (portionVariants[1], 250),
+    (portionVariants[2], 450),
+  ]);
+  add(tandoori, 'Spiced Tandoori', [
+    (portionVariants[0], 150),
+    (portionVariants[1], 260),
+    (portionVariants[2], 460),
+  ]);
+  add(tandoori, 'Craver Spl Tandoori', [
+    (portionVariants[0], 160),
+    (portionVariants[1], 270),
+    (portionVariants[2], 470),
+  ]);
 
-  // Tandoori
-  add(MenuCategory.tandoori, 'Tandoori Chicken', [('Half', 179), ('Full', 319)]);
-  add(MenuCategory.tandoori, 'Chicken Tikka Tandoori', [('Half', 169), ('Full', 299)]);
-  add(MenuCategory.tandoori, 'Chicken Malai Tikka', [('Half', 189), ('Full', 329)]);
-  add(MenuCategory.tandoori, 'Paneer Tikka Tandoori', [('Half', 159), ('Full', 279)]);
+  // ---------------------------------------------------------------------------
+  // BBQ: 3 products, Quarter / Half / Full.
+  // ---------------------------------------------------------------------------
+  const bbq = MenuCategories.bbq;
+  add(bbq, 'Regular BBQ', [
+    (portionVariants[0], 140),
+    (portionVariants[1], 250),
+    (portionVariants[2], 450),
+  ]);
+  add(bbq, 'Peri Peri BBQ', [
+    (portionVariants[0], 150),
+    (portionVariants[1], 260),
+    (portionVariants[2], 460),
+  ]);
+  add(bbq, 'Craver Special BBQ', [
+    (portionVariants[0], 160),
+    (portionVariants[1], 270),
+    (portionVariants[2], 470),
+  ]);
 
-  // BBQ
-  add(MenuCategory.bbq, 'BBQ Chicken', [('Half', 199), ('Full', 359)]);
-  add(MenuCategory.bbq, 'BBQ Chicken Tikka', [('Half', 189), ('Full', 329)]);
-  add(MenuCategory.bbq, 'BBQ Chicken Wings', [('Half', 169), ('Full', 299)]);
-  add(MenuCategory.bbq, 'BBQ Paneer Tikka', [('Half', 169), ('Full', 289)]);
+  // ---------------------------------------------------------------------------
+  // Kebabs: 3 single-variant products.
+  // ---------------------------------------------------------------------------
+  const kebabs = MenuCategories.kebabs;
+  add(kebabs, 'Hariyali Kebab', [(singleVariant, 100)]);
+  add(kebabs, 'Tandoori Kebab', [(singleVariant, 100)]);
+  add(kebabs, 'Pepper Kebab', [(singleVariant, 100)]);
 
-  // Kebabs
-  add(MenuCategory.kebabs, 'Chicken Seekh Kebab', [('6 Pcs', 149), ('12 Pcs', 279)]);
-  add(MenuCategory.kebabs, 'Chicken Reshmi Kebab', [('6 Pcs', 159), ('12 Pcs', 299)]);
-  add(MenuCategory.kebabs, 'Mutton Seekh Kebab', [('6 Pcs', 199), ('12 Pcs', 379)]);
-  add(MenuCategory.kebabs, 'Paneer Seekh Kebab', [('6 Pcs', 139), ('12 Pcs', 259)]);
+  // ---------------------------------------------------------------------------
+  // Special Combos: 3 single-variant products.
+  // ---------------------------------------------------------------------------
+  const combos = MenuCategories.specialCombos;
+  add(combos, 'Grill & Shawarma (¼ Grill + Regular Roll)', [(singleVariant, 220)]);
+  add(combos, 'BBQ & Shawarma (¼ BBQ + Regular Roll)', [(singleVariant, 220)]);
+  add(combos, 'Tandoori & Shawarma (¼ Tandoori + Regular Roll)', [(singleVariant, 210)]);
 
-  // Special Combos
-  add(MenuCategory.specialCombos, 'Shawarma + Fries + Drink Combo', [('Combo', 199)]);
-  add(MenuCategory.specialCombos, 'Double Shawarma Combo', [('Combo', 279)]);
-  add(MenuCategory.specialCombos, 'Grill + Mojito Combo', [('Combo', 329)]);
-  add(MenuCategory.specialCombos, 'Tandoori + Mojito Combo', [('Combo', 349)]);
-  add(MenuCategory.specialCombos, 'Family Shawarma Platter', [('Serves 4', 599)]);
+  // ---------------------------------------------------------------------------
+  // Quick Bites: 3 single-variant products.
+  // ---------------------------------------------------------------------------
+  const quickBites = MenuCategories.quickBites;
+  add(quickBites, 'Shawarma Loaded Nachos', [(singleVariant, 150)]);
+  add(quickBites, "Lay's Shawarma", [(singleVariant, 50)]);
+  add(quickBites, 'Cone Shawarma', [(singleVariant, 50)]);
 
-  // Quick Bites
-  add(MenuCategory.quickBites, 'French Fries', [('Regular', 89)]);
-  add(MenuCategory.quickBites, 'Peri Peri Fries', [('Regular', 109)]);
-  add(MenuCategory.quickBites, 'Cheese Loaded Fries', [('Regular', 139)]);
-  add(MenuCategory.quickBites, 'Chicken Nuggets', [('Regular', 129)]);
-  add(MenuCategory.quickBites, 'Chicken Popcorn', [('Regular', 139)]);
-  add(MenuCategory.quickBites, 'Cheese Garlic Bread', [('Regular', 129)]);
-
-  // Mojitos
-  add(MenuCategory.mojitos, 'Classic Mint Mojito', [('Regular', 79)]);
-  add(MenuCategory.mojitos, 'Watermelon Mojito', [('Regular', 89)]);
-  add(MenuCategory.mojitos, 'Blue Curacao Mojito', [('Regular', 89)]);
-  add(MenuCategory.mojitos, 'Strawberry Mojito', [('Regular', 89)]);
-  add(MenuCategory.mojitos, 'Green Apple Mojito', [('Regular', 89)]);
+  // ---------------------------------------------------------------------------
+  // Mojitos: 4 single-variant products.
+  // ---------------------------------------------------------------------------
+  const mojitos = MenuCategories.mojitos;
+  add(mojitos, 'Lemon Mint', [(singleVariant, 50)]);
+  add(mojitos, 'Blue Lagoon', [(singleVariant, 50)]);
+  add(mojitos, 'Mango Mint', [(singleVariant, 50)]);
+  add(mojitos, 'Watermelon Mint', [(singleVariant, 50)]);
 
   return items;
 }
@@ -143,6 +271,7 @@ List<MenuItem> buildSeedMenu() {
 String _slug(String value) {
   return value
       .toLowerCase()
+      .replaceAll(RegExp(r"['’]"), '')
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
 }

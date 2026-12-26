@@ -51,7 +51,9 @@ Sessions stay signed in. Disabled accounts are signed out and blocked.
 
 ## Menu
 
-`lib/features/menu/domain/menu_seed.dart` holds the Shawarma Craver categories (Rolls, Plates, Grills, Tandoori, BBQ, Kebabs, Special Combos, Quick Bites, Mojitos) with variant-based pricing (for example Rolls: Arabian / Regular / Full Meat; Plates: Regular / Full Meat / Jumbo / Jumbo Full Meat). The exact menu sheet was not supplied, so seed prices are an editable starting point. The menu is seeded once, only when the menu collection is empty; the Owner edits names, variants, prices, availability and can add or delete items in **Menu Management**.
+`lib/features/menu/domain/menu_seed.dart` holds the exact Shawarma Craver menu: **54 products in 9 categories** (Rolls 16, Plates 16, Grills 3, Tandoori 3, BBQ 3, Kebabs 3, Special Combos 3, Quick Bites 3, Mojitos 4). Rolls have Regular Roll / Full Meat Roll, Plates have Regular Plate / Full Meat Plate / Jumbo Regular Plate / Jumbo Full Meat Plate, Grills, Tandoori and BBQ have Quarter / Half / Full, and the rest are single-variant products that add with one tap.
+
+Each document in the Firestore `menu` collection has `id`, `category`, `name`, `description`, `imageUrl`, `available`, `displayOrder` and `variants` (`[{variantName, price}]`). Nothing is hardcoded in the UI: categories, chips, cards, prices and variant sheets are built from the menu data. On sign-in the app compares the seed version with `settings/menuSeed` (in Local Mode a stored version key); when the stored version is lower, the whole `menu` collection is replaced with the current seed (this removed the earlier placeholder menu), and `version` is saved. While the version is current, Owner edits in **Menu Management** (name, description, category, display order, variants and prices, availability, delete, add) are never overwritten.
 
 ## Architecture
 

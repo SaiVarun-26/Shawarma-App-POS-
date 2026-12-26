@@ -12,7 +12,9 @@ import '../../../core/widgets/dialogs.dart';
 import '../../menu/domain/menu_item.dart';
 import '../../menu/presentation/menu_providers.dart';
 
-/// Owner menu management: add, edit, price variants, availability and delete.
+/// Owner menu management: add, edit, reorder, price variants, change category
+/// and availability, or delete any product. Everything is stored in the menu
+/// collection; no product, category or price is hardcoded in the UI.
 class MenuManagementScreen extends ConsumerStatefulWidget {
   const MenuManagementScreen({super.key});
 
@@ -22,20 +24,21 @@ class MenuManagementScreen extends ConsumerStatefulWidget {
 }
 
 class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
-  MenuCategory? _filter;
+  String? _filter;
 
-  Future<void> _openEditor(MenuItem? item, int nextSortOrder) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: _MenuItemEditor(item: item, nextSortOrder: nextSortOrder),
-        ),
+  Future<void> _openEditor(MenuItem? item, int nextDisplayOrder) async {
+    final saved = await showAppSheet<bool>(
+      context,
+      builder: (sheetContext) => _MenuItemEditor(
+        item: item,
+        nextDisplayOrder: nextDisplayOrder,
       ),
     );
     if (saved == true && mounted) {
-      showAppSnack(context, item == null ? 'Menu item added.' : 'Menu item updated.');
+      showAppSnack(
+        context,
+        item == null ? 'Menu item added.' : 'Menu item updated.',
+      );
     }
   }
 
@@ -43,25 +46,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
     try {
       await ref
           .read(menuRepositoryProvider)
-          .upsertItem(item.copyWith(isAvailable: available));
-    } catch (error) {
-      if (mounted) showAppSnack(context, describeError(error), isError: true);
-    }
-  }
-
-  Future<void> _delete(MenuItem item) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Delete ${item.name}?',
-      message:
-          'The item is removed from the menu. Past orders keep their item names and prices.',
-      confirmLabel: 'Delete',
-      isDestructive: true,
-    );
-    if (!confirmed) return;
-    try {
-      await ref.read(menuRepositoryProvider).deleteItem(item.id);
-      if (mounted) showAppSnack(context, '${item.name} deleted.');
+          .upsertItem(item.copyWith(available: available));
     } catch (error) {
       if (mounted) showAppSnack(context, describeError(error), isError: true);
     }
@@ -71,12 +56,15 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
   Widget build(BuildContext context) {
     final menuAsync = ref.watch(menuProvider);
     final allItems = menuAsync.value ?? const <MenuItem>[];
-    final items = _filter == null
+    final categories = ref.watch(menuCategoriesProvider);
+    final filter = _filter != null && categories.contains(_filter) ? _filter : null;
+    final items = filter == null
         ? allItems
-        : allItems.where((item) => item.category == _filter).toList();
+        : allItems.where((item) => item.category == filter).toList();
+    final isPhone = MediaQuery.sizeOf(context).width < 600;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.lg),
       children: [
         Wrap(
           spacing: AppSpacing.md,
@@ -94,7 +82,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${allItems.length} items · variants are priced per product instead of duplicate products',
+                  '${allItems.length} items · tap an item to edit its price, variants or category',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -103,27 +91,30 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
               label: 'Add item',
               icon: Icons.add,
               height: 44,
-              onPressed: () => _openEditor(null, allItems.length),
+              onPressed: () => _openEditor(null, allItems.length + 1),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            ChoiceChip(
-              label: const Text('All'),
-              selected: _filter == null,
-              onSelected: (_) => setState(() => _filter = null),
-            ),
-            for (final category in MenuCategory.values)
-              ChoiceChip(
-                label: Text(category.label),
-                selected: _filter == category,
-                onSelected: (_) => setState(() => _filter = category),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _FilterChip(
+                label: 'All',
+                selected: filter == null,
+                onTap: () => setState(() => _filter = null),
               ),
-          ],
+              for (final category in categories) ...[
+                const SizedBox(width: AppSpacing.sm),
+                _FilterChip(
+                  label: category,
+                  selected: filter == category,
+                  onTap: () => setState(() => _filter = category),
+                ),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         if (menuAsync.isLoading && !menuAsync.hasValue)
@@ -151,37 +142,37 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
                 padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                onTap: () => _openEditor(item, item.displayOrder),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  item.name,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              Text(
+                                item.name,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              if (!item.isAvailable) ...[
-                                const SizedBox(width: AppSpacing.sm),
+                              if (!item.available)
                                 const StatusBadge(
                                   label: 'Unavailable',
                                   foreground: AppColors.red,
                                   background: AppColors.redSoft,
                                 ),
-                              ],
                             ],
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            item.category.label,
+                            '${item.category} · order ${item.displayOrder}',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 6),
@@ -189,7 +180,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                             item.variants
                                 .map(
                                   (variant) =>
-                                      '${variant.label} ${formatMoney(variant.price)}',
+                                      '${variant.variantName} ${formatMoney(variant.price)}',
                                 )
                                 .join('  ·  '),
                             style: const TextStyle(
@@ -201,24 +192,14 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Edit ${item.name}',
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                      onPressed: () => _openEditor(item, item.sortOrder),
-                    ),
-                    Tooltip(
-                      message: item.isAvailable
+                    Semantics(
+                      label: item.available
                           ? 'Mark ${item.name} unavailable'
                           : 'Mark ${item.name} available',
                       child: Switch(
-                        value: item.isAvailable,
+                        value: item.available,
                         onChanged: (value) => _toggleAvailability(item, value),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Delete ${item.name}',
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      onPressed: () => _delete(item),
                     ),
                   ],
                 ),
@@ -229,26 +210,46 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
   }
 }
 
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+    );
+  }
+}
+
 class _VariantDraft {
-  _VariantDraft({required this.id, String label = '', String price = ''})
-    : label = TextEditingController(text: label),
+  _VariantDraft({String name = '', String price = ''})
+    : name = TextEditingController(text: name),
       price = TextEditingController(text: price);
 
-  final String id;
-  final TextEditingController label;
+  final TextEditingController name;
   final TextEditingController price;
 
   void dispose() {
-    label.dispose();
+    name.dispose();
     price.dispose();
   }
 }
 
 class _MenuItemEditor extends ConsumerStatefulWidget {
-  const _MenuItemEditor({required this.item, required this.nextSortOrder});
+  const _MenuItemEditor({required this.item, required this.nextDisplayOrder});
 
   final MenuItem? item;
-  final int nextSortOrder;
+  final int nextDisplayOrder;
 
   @override
   ConsumerState<_MenuItemEditor> createState() => _MenuItemEditorState();
@@ -256,7 +257,9 @@ class _MenuItemEditor extends ConsumerStatefulWidget {
 
 class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
   late final TextEditingController _name;
-  late MenuCategory _category;
+  late final TextEditingController _description;
+  late final TextEditingController _displayOrder;
+  late String _category;
   late bool _available;
   late List<_VariantDraft> _variants;
   String? _error;
@@ -266,22 +269,24 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
   void initState() {
     super.initState();
     final item = widget.item;
+    final categories = ref.read(menuCategoriesProvider);
     _name = TextEditingController(text: item?.name ?? '');
-    _category = item?.category ?? MenuCategory.rolls;
-    _available = item?.isAvailable ?? true;
+    _description = TextEditingController(text: item?.description ?? '');
+    _displayOrder = TextEditingController(
+      text: '${item?.displayOrder ?? widget.nextDisplayOrder}',
+    );
+    _category = item?.category ?? (categories.isEmpty ? MenuCategories.rolls : categories.first);
+    _available = item?.available ?? true;
     if (item != null && item.variants.isNotEmpty) {
       _variants = [
         for (final variant in item.variants)
           _VariantDraft(
-            id: variant.id,
-            label: variant.label,
+            name: variant.variantName,
             price: _priceText(variant.price),
           ),
       ];
     } else {
-      _variants = [
-        _VariantDraft(id: newId('var'), label: 'Regular', price: ''),
-      ];
+      _variants = [_VariantDraft(name: 'Regular', price: '')];
     }
   }
 
@@ -291,6 +296,8 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
   @override
   void dispose() {
     _name.dispose();
+    _description.dispose();
+    _displayOrder.dispose();
     for (final draft in _variants) {
       draft.dispose();
     }
@@ -299,7 +306,7 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
 
   void _addVariant() {
     setState(() {
-      _variants.add(_VariantDraft(id: newId('var')));
+      _variants.add(_VariantDraft());
     });
   }
 
@@ -310,6 +317,70 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
     });
   }
 
+  Future<void> _changeCategory(List<String> categories) async {
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Category'),
+        children: [
+          for (final category in categories)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(category),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  category,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: category == _category
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: category == _category
+                        ? AppColors.primary
+                        : AppColors.ink,
+                  ),
+                ),
+              ),
+            ),
+          SimpleDialogOption(
+            onPressed: () async {
+              final created = await showTextPromptDialog(
+                dialogContext,
+                title: 'New category',
+                label: 'Category name',
+                confirmLabel: 'Use category',
+              );
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop(created);
+              }
+            },
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.add, size: 18, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Text(
+                    'New category',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final canonical = categoryFromKey(picked);
+    if (canonical == null || canonical.isEmpty) return;
+    setState(() => _category = canonical);
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final name = _name.text.trim();
@@ -318,32 +389,43 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
       return;
     }
     final variants = <MenuVariant>[];
+    final usedNames = <String>{};
     for (final draft in _variants) {
-      final label = draft.label.text.trim();
-      if (label.isEmpty) {
+      final variantName = draft.name.text.trim();
+      if (variantName.isEmpty) {
         setState(() => _error = 'Every variant needs a name.');
+        return;
+      }
+      if (!usedNames.add(variantName.toLowerCase())) {
+        setState(() => _error = 'Variant names must be different.');
         return;
       }
       final price = double.tryParse(draft.price.text.trim());
       if (price == null || price < 0) {
-        setState(() => _error = 'Enter a valid price for "$label".');
+        setState(() => _error = 'Enter a valid price for "$variantName".');
         return;
       }
-      variants.add(MenuVariant(id: draft.id, label: label, price: price));
+      variants.add(MenuVariant(variantName: variantName, price: price));
     }
     if (variants.isEmpty) {
       setState(() => _error = 'Add at least one variant.');
       return;
     }
-    final itemId =
-        widget.item?.id ?? '${_category.name}-${newId('item')}';
+    final displayOrder = int.tryParse(_displayOrder.text.trim());
+    if (displayOrder == null || displayOrder < 0) {
+      setState(() => _error = 'Enter a valid display order (0 or higher).');
+      return;
+    }
+    final itemId = widget.item?.id ?? '${_slug(_category)}-${newId('item')}';
     final item = MenuItem(
       id: itemId,
       name: name,
       category: _category,
+      description: _description.text.trim(),
+      imageUrl: widget.item?.imageUrl ?? '',
       variants: variants,
-      isAvailable: _available,
-      sortOrder: widget.item?.sortOrder ?? widget.nextSortOrder,
+      available: _available,
+      displayOrder: displayOrder,
     );
     setState(() {
       _saving = true;
@@ -362,11 +444,54 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
     }
   }
 
+  Future<void> _delete() async {
+    final item = widget.item;
+    if (item == null) return;
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete ${item.name}?',
+      message:
+          'The item is removed from the menu. Past orders keep their item names and prices.',
+      confirmLabel: 'Delete',
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(menuRepositoryProvider).deleteItem(item.id);
+      if (mounted) Navigator.of(context).pop(false);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = describeError(error);
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  String _slug(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r"['’]"), '')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+
   @override
   Widget build(BuildContext context) {
     final isNew = widget.item == null;
+    final categories = ref.watch(menuCategoriesProvider);
+    final allCategories = [
+      ...categories,
+      if (!categories.contains(_category)) _category,
+    ];
+
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -380,19 +505,41 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
             TextField(
               controller: _name,
               textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Item name'),
             ),
             const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<MenuCategory>(
-              initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: [
-                for (final category in MenuCategory.values)
-                  DropdownMenuItem(value: category, child: Text(category.label)),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
+            TextField(
+              controller: _description,
+              textInputAction: TextInputAction.next,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              onTap: () => _changeCategory(allCategories),
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  suffixIcon: Icon(Icons.expand_more, size: 20),
+                ),
+                child: Text(
+                  _category,
+                  style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _displayOrder,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Display order',
+                helperText: 'Lower numbers appear first on the ordering screen.',
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Row(
@@ -415,14 +562,15 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 3,
                       child: TextField(
-                        controller: _variants[i].label,
+                        controller: _variants[i].name,
                         decoration: const InputDecoration(
                           labelText: 'Variant name',
-                          hintText: 'Regular',
+                          hintText: 'Regular Roll',
                         ),
                       ),
                     ),
@@ -470,21 +618,40 @@ class _MenuItemEditorState extends ConsumerState<_MenuItemEditor> {
               ),
             ],
             const SizedBox(height: AppSpacing.md),
+            if (!isNew)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _saving ? null : _delete,
+                  style: TextButton.styleFrom(foregroundColor: AppColors.red),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Delete item'),
+                ),
+              ),
+            const SizedBox(height: AppSpacing.sm),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                  onPressed: _saving
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: const Text('Cancel'),
+                Expanded(
+                  child: AppButton(
+                    label: 'Cancel',
+                    tone: AppButtonTone.secondary,
+                    height: 48,
+                    expand: true,
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                AppButton(
-                  label: isNew ? 'Add item' : 'Save changes',
-                  height: 44,
-                  isLoading: _saving,
-                  onPressed: _save,
+                Expanded(
+                  flex: 2,
+                  child: AppButton(
+                    label: isNew ? 'Add item' : 'Save changes',
+                    height: 48,
+                    expand: true,
+                    isLoading: _saving,
+                    onPressed: _save,
+                  ),
                 ),
               ],
             ),

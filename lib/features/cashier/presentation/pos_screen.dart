@@ -194,8 +194,10 @@ class _ProductGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final category = ref.watch(selectedCategoryProvider);
-    final items = ref.watch(menuByCategoryProvider(category));
+    final category = ref.watch(activeCategoryProvider);
+    final items = category == null
+        ? const <MenuItem>[]
+        : ref.watch(menuByCategoryProvider(category));
     final menuAsync = ref.watch(menuProvider);
 
     if (menuAsync.isLoading && !menuAsync.hasValue) {
@@ -207,10 +209,12 @@ class _ProductGrid extends ConsumerWidget {
         onRetry: () => ref.invalidate(menuProvider),
       );
     }
-    if (items.isEmpty) {
+    if (category == null || items.isEmpty) {
       return EmptyState(
         icon: Icons.restaurant_menu,
-        title: 'No items in ${category.label}',
+        title: category == null
+            ? 'The menu is empty'
+            : 'No items in $category',
         message:
             'Add items or turn on availability in Menu Management (Owner).',
       );

@@ -1,4 +1,3 @@
-import '../../menu/domain/menu_item.dart';
 import '../../orders/domain/order.dart';
 import '../../shift/domain/shift.dart';
 
@@ -94,11 +93,8 @@ class _Counter {
 }
 
 abstract final class AnalyticsCalculator {
-  /// Items in these categories count as "Shawarmas Sold".
-  static const Set<MenuCategory> shawarmaCategories = {
-    MenuCategory.rolls,
-    MenuCategory.plates,
-  };
+  /// Items in these categories (lower-case names) count as "Shawarmas Sold".
+  static const Set<String> shawarmaCategories = {'rolls', 'plates'};
 
   static ShiftAnalytics forShift({
     required List<Order> orders,
@@ -132,11 +128,11 @@ abstract final class AnalyticsCalculator {
         upi += order.total;
       }
       for (final item in order.items) {
-        if (item.category != null &&
-            shawarmaCategories.contains(item.category)) {
+        final category = item.category?.trim() ?? '';
+        if (shawarmaCategories.contains(category.toLowerCase())) {
           shawarmas += item.quantity;
         }
-        final categoryLabel = item.category?.label ?? 'Other';
+        final categoryLabel = category.isEmpty ? 'Other' : category;
         categories
             .putIfAbsent(categoryLabel, () => _Counter(categoryLabel))
             .add(item.quantity, item.lineTotal);

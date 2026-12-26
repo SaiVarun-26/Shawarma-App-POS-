@@ -84,6 +84,10 @@ class LocalStore {
   bool isFlagSet(String key) => _prefs.getBool(key) ?? false;
 
   Future<void> setFlag(String key) => _prefs.setBool(key, true);
+
+  int? getInt(String key) => _prefs.getInt(key);
+
+  Future<void> setInt(String key, int value) => _prefs.setInt(key, value);
 }
 
 /// Local collection and document keys.
@@ -95,8 +99,10 @@ abstract final class StoreKeys {
   static const shifts = 'sc_shifts';
   static const settings = 'sc_settings';
 
-  static const seedMenuFlag = 'sc_seed_menu_v1';
   static const seedUsersFlag = 'sc_seed_users_v1';
+
+  /// Version of the menu seed currently stored on this device.
+  static const menuSeedVersion = 'sc_menu_seed_version';
 
   static String analytics(String shiftId) => 'sc_analytics_$shiftId';
 }

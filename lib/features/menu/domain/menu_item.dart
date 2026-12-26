@@ -1,102 +1,115 @@
 import 'dart:math' as math;
 
-/// Fixed top-navigation categories of the Shawarma Craver menu.
-enum MenuCategory {
-  rolls,
-  plates,
-  grills,
-  tandoori,
-  bbq,
-  kebabs,
-  specialCombos,
-  quickBites,
-  mojitos,
+/// Canonical names of the restaurant's default categories, in the order they
+/// appear on the ordering screen.
+///
+/// The menu is data-driven: categories and products come from the `menu`
+/// collection. These names are only used to keep the classic order and
+/// spelling when items are seeded or imported.
+abstract final class MenuCategories {
+  static const rolls = 'Rolls';
+  static const plates = 'Plates';
+  static const grills = 'Grills';
+  static const tandoori = 'Tandoori';
+  static const bbq = 'BBQ';
+  static const kebabs = 'Kebabs';
+  static const specialCombos = 'Special Combos';
+  static const quickBites = 'Quick Bites';
+  static const mojitos = 'Mojitos';
+
+  static const defaults = [
+    rolls,
+    plates,
+    grills,
+    tandoori,
+    bbq,
+    kebabs,
+    specialCombos,
+    quickBites,
+    mojitos,
+  ];
 }
 
-extension MenuCategoryX on MenuCategory {
-  String get label => switch (this) {
-    MenuCategory.rolls => 'Rolls',
-    MenuCategory.plates => 'Plates',
-    MenuCategory.grills => 'Grills',
-    MenuCategory.tandoori => 'Tandoori',
-    MenuCategory.bbq => 'BBQ',
-    MenuCategory.kebabs => 'Kebabs',
-    MenuCategory.specialCombos => 'Special Combos',
-    MenuCategory.quickBites => 'Quick Bites',
-    MenuCategory.mojitos => 'Mojitos',
-  };
-}
-
-MenuCategory? menuCategoryFromKey(Object? key) {
-  final normalized = key?.toString().trim().toLowerCase().replaceAll(
-    RegExp(r'[^a-z]'),
-    '',
-  );
-  if (normalized == null || normalized.isEmpty) return null;
-  for (final category in MenuCategory.values) {
-    if (category.name.toLowerCase() == normalized ||
-        category.label.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '') ==
-            normalized) {
-      return category;
-    }
-  }
-  // Common short forms used in spreadsheets.
+/// Normalizes a category value from Firestore, a menu form or an import file
+/// to its display name. Legacy keys (for example "quickBites") and common
+/// spreadsheet short forms map to the canonical category names; any other
+/// non-empty text is kept as a new custom category.
+String? categoryFromKey(Object? key) {
+  if (key == null) return null;
+  final trimmed = key.toString().trim();
+  if (trimmed.isEmpty) return null;
+  final normalized = trimmed.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+  if (normalized.isEmpty) return trimmed;
   return switch (normalized) {
-    'roll' || 'shawarmarolls' => MenuCategory.rolls,
-    'plate' || 'shawarmaplates' => MenuCategory.plates,
-    'grill' => MenuCategory.grills,
-    'bbq' || 'barbeque' => MenuCategory.bbq,
-    'kebab' => MenuCategory.kebabs,
-    'specialcombo' || 'combos' || 'combo' => MenuCategory.specialCombos,
-    'quickbite' || 'snacks' || 'sides' => MenuCategory.quickBites,
-    'mojito' || 'beverages' || 'drinks' => MenuCategory.mojitos,
-    _ => null,
+    'rolls' || 'roll' || 'shawarmarolls' => MenuCategories.rolls,
+    'plates' || 'plate' || 'shawarmaplates' => MenuCategories.plates,
+    'grills' || 'grill' => MenuCategories.grills,
+    'tandoori' || 'tandooris' => MenuCategories.tandoori,
+    'bbq' || 'barbeque' || 'barbecue' => MenuCategories.bbq,
+    'kebabs' || 'kebab' => MenuCategories.kebabs,
+    'specialcombos' ||
+    'specialcombo' ||
+    'combos' ||
+    'combo' => MenuCategories.specialCombos,
+    'quickbites' || 'quickbite' || 'snacks' || 'sides' => MenuCategories.quickBites,
+    'mojitos' || 'mojito' || 'beverages' || 'drinks' => MenuCategories.mojitos,
+    _ => trimmed,
   };
 }
 
 /// A priced option of a menu item. Products use variants instead of duplicates.
+///
+/// Firestore shape: `{ variantName: string, price: number }`.
 class MenuVariant {
-  const MenuVariant({
-    required this.id,
-    required this.label,
-    required this.price,
-  });
+  const MenuVariant({required this.variantName, required this.price});
 
-  final String id;
-  final String label;
+  final String variantName;
   final double price;
 
-  MenuVariant copyWith({String? label, double? price}) {
-    return MenuVariant(id: id, label: label ?? this.label, price: price ?? this.price);
+  MenuVariant copyWith({String? variantName, double? price}) {
+    return MenuVariant(
+      variantName: variantName ?? this.variantName,
+      price: price ?? this.price,
+    );
   }
 
-  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'price': price};
+  Map<String, dynamic> toJson() => {'variantName': variantName, 'price': price};
 
   factory MenuVariant.fromJson(Map<String, dynamic> json) {
+    // Falls back to the older "label" key so existing documents still load.
+    final name =
+        json['variantName'] ?? json['label'] ?? json['name'] ?? '';
     return MenuVariant(
-      id: json['id'] as String? ?? '',
-      label: json['label'] as String? ?? '',
+      variantName: name.toString(),
       price: (json['price'] as num?)?.toDouble() ?? 0,
     );
   }
 }
 
+/// One product of the menu. Firestore shape:
+///
+/// `{ id, category, name, description, imageUrl, available, displayOrder,
+///    variants: [{ variantName, price }] }`
 class MenuItem {
   const MenuItem({
     required this.id,
     required this.name,
     required this.category,
     required this.variants,
-    this.isAvailable = true,
-    this.sortOrder = 0,
+    this.description = '',
+    this.imageUrl = '',
+    this.available = true,
+    this.displayOrder = 0,
   });
 
   final String id;
   final String name;
-  final MenuCategory category;
+  final String category;
+  final String description;
+  final String imageUrl;
+  final bool available;
+  final int displayOrder;
   final List<MenuVariant> variants;
-  final bool isAvailable;
-  final int sortOrder;
 
   bool get hasMultipleVariants => variants.length > 1;
 
@@ -107,28 +120,34 @@ class MenuItem {
 
   MenuItem copyWith({
     String? name,
-    MenuCategory? category,
+    String? category,
+    String? description,
+    String? imageUrl,
     List<MenuVariant>? variants,
-    bool? isAvailable,
-    int? sortOrder,
+    bool? available,
+    int? displayOrder,
   }) {
     return MenuItem(
       id: id,
       name: name ?? this.name,
       category: category ?? this.category,
+      description: description ?? this.description,
+      imageUrl: imageUrl ?? this.imageUrl,
       variants: variants ?? this.variants,
-      isAvailable: isAvailable ?? this.isAvailable,
-      sortOrder: sortOrder ?? this.sortOrder,
+      available: available ?? this.available,
+      displayOrder: displayOrder ?? this.displayOrder,
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'category': category,
     'name': name,
-    'category': category.name,
+    'description': description,
+    'imageUrl': imageUrl,
+    'available': available,
+    'displayOrder': displayOrder,
     'variants': variants.map((v) => v.toJson()).toList(),
-    'isAvailable': isAvailable,
-    'sortOrder': sortOrder,
   };
 
   factory MenuItem.fromJson(Map<String, dynamic> json, {String? id}) {
@@ -144,10 +163,16 @@ class MenuItem {
     return MenuItem(
       id: id ?? (json['id'] as String? ?? ''),
       name: json['name'] as String? ?? '',
-      category: menuCategoryFromKey(json['category']) ?? MenuCategory.rolls,
+      category: categoryFromKey(json['category']) ?? 'Other',
+      description: json['description'] as String? ?? '',
+      imageUrl: json['imageUrl'] as String? ?? '',
+      available:
+          json['available'] as bool? ?? json['isAvailable'] as bool? ?? true,
+      displayOrder:
+          (json['displayOrder'] as num?)?.toInt() ??
+          (json['sortOrder'] as num?)?.toInt() ??
+          0,
       variants: variants,
-      isAvailable: json['isAvailable'] as bool? ?? true,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     );
   }
 }
