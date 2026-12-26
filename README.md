@@ -55,6 +55,15 @@ Sessions stay signed in. Disabled accounts are signed out and blocked.
 
 Each document in the Firestore `menu` collection has `id`, `category`, `name`, `description`, `imageUrl`, `available`, `displayOrder` and `variants` (`[{variantName, price}]`). Nothing is hardcoded in the UI: categories, chips, cards, prices and variant sheets are built from the menu data. On sign-in the app compares the seed version with `settings/menuSeed` (in Local Mode a stored version key); when the stored version is lower, the whole `menu` collection is replaced with the current seed (this removed the earlier placeholder menu), and `version` is saved. While the version is current, Owner edits in **Menu Management** (name, description, category, display order, variants and prices, availability, delete, add) are never overwritten.
 
+## Mobile-first UI
+
+The app is designed for Android phones (one-handed use, 390–412 dp wide) and still adapts to tablets and desktops for testing.
+
+- **Cashier (POS)**: compact app bar with shop status, live Orders button and account menu. Sticky category chips, two-column product grid with large ADD buttons, bottom sheet for variants, and a floating "View Cart" pill that appears only when the cart has items. The cart opens as a tall bottom sheet with quantity controls (44 dp), customization, Cash/UPI and the single PLACE ORDER button (56 dp); the sheet closes itself after the order is sent. Products with one variant add immediately.
+- **Kitchen**: phones show three large section tabs (NEW ORDERS red, IN PROGRESS amber, READY green) with live counts and fade/slide switching; wide screens keep the three fixed columns. NEW cards still pulse until accepted.
+- **Owner**: compact app bar with the Open / Close shop action ("Open" button or lock icon with green dot) and bottom navigation (icons only for the selected tab on narrow phones). KPI cards use a two-column grid; category sales switch to a ranked list on phones; long rows (recent orders, closed shifts) reflow instead of squeezing.
+- **Shared**: forms (menu editor, add staff, customization prompt) open as bottom sheets; spacing uses the 8-point grid (16 dp page padding on phones); touch targets are 44–56 dp; animations use Material 3 fades and slides of 200–300 ms (category switch, cart pill, kitchen tab switch, KPI value change).
+
 ## Architecture
 
 Clean Architecture with a feature-first layout and the repository pattern:
@@ -70,7 +79,7 @@ lib/
     cart/      CartState + CartController (Riverpod Notifier)
     orders/    Order, OrderRepository, order providers and actions
     cashier/   POS ordering screen, cart panel, order status screen
-    kitchen/   Kitchen Display with NEW / IN PROGRESS / READY columns
+    kitchen/   Kitchen Display: three columns on wide screens, three section tabs on phones
     analytics/ Shift analytics, period reports, PDF service, sales import service
     owner/     OwnerShell, dashboard, analytics, reports, menu, staff, settings
     staff/     Staff repository and actions
@@ -80,12 +89,12 @@ lib/
 
 Every repository is an interface in `domain/` with two implementations in `data/`: `firebase` (Firestore / Firebase Auth) and `local` (device storage). `BackendMode` in `core/providers/core_providers.dart` chooses the implementation at startup. UI depends only on domain interfaces and Riverpod providers.
 
-Firestore collections: `users`, `menu`, `orders`, `shifts`, `analytics`, `settings` (`settings/bootstrap`, `settings/business`).
+Firestore collections: `users`, `menu`, `orders`, `shifts`, `analytics`, `settings` (`settings/bootstrap`, `settings/business`, `settings/menuSeed`).
 
 Future features (inventory, receipt printing, loyalty, multi-branch, expenses, online ordering, kitchen printer) fit by adding a new feature folder with its own repository interface and keeping UI behind providers.
 
 ## Notes
 
 - PDF reports use the built-in Helvetica font, so amounts are printed as `Rs. 1,250`.
-- On narrow screens (below 1080 px) the cart opens as a bottom sheet and always shows the running total.
-- `flutter test` covers analytics, period reports, shift rules and CSV import parsing.
+- On phones (and any screen below 1080 px) the cart opens as a bottom sheet from the floating "View Cart" pill. Screens 1080 px and wider still show the side cart panel.
+- `flutter test` covers the 54-product menu seed and seed replacement, analytics, period reports, shift rules, CSV import, the wide order lifecycle, menu management, and two phone flows at 390 × 844 and 360 × 740.

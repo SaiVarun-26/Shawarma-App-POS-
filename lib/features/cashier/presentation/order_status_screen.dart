@@ -29,6 +29,7 @@ class OrderStatusScreen extends ConsumerWidget {
     final preparing = orders
         .where((o) => o.status != OrderStatus.ready)
         .toList();
+    final phone = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
       appBar: AppBar(
@@ -43,12 +44,15 @@ class OrderStatusScreen extends ConsumerWidget {
             }
           },
         ),
+        titleSpacing: 0,
         title: const Text('Order status'),
         actions: [
-          const BackendModeChip(),
-          const SizedBox(width: AppSpacing.sm),
-          const AccountMenu(),
-          const SizedBox(width: AppSpacing.sm),
+          if (!phone) ...[
+            const BackendModeChip(),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          AccountMenu(compact: phone),
+          if (!phone) const SizedBox(width: AppSpacing.sm),
         ],
         bottom: appBarDivider(),
       ),

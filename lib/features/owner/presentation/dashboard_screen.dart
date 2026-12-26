@@ -31,8 +31,9 @@ class DashboardScreen extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoColumns = constraints.maxWidth >= 900;
+        final phone = AppInsets.isPhone(context);
         return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: AppInsets.page(context),
           children: [
             Wrap(
               spacing: AppSpacing.md,
@@ -204,15 +205,17 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                formatTime(order.createdAt),
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppColors.inkFaint,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                              if (!phone) ...[
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  formatTime(order.createdAt),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppColors.inkFaint,
+                                    fontFeatures: [FontFeature.tabularFigures()],
+                                  ),
                                 ),
-                              ),
+                              ],
                               const SizedBox(width: AppSpacing.md),
                               Text(
                                 formatMoney(order.total),
@@ -314,53 +317,70 @@ class _ShiftRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = shift.summary;
+    final date = Text(
+      formatDate(shift.openedAt),
+      style: const TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    );
+    final total = Text(
+      formatMoney(summary?.totalRevenue ?? 0),
+      textAlign: TextAlign.right,
+      style: const TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    );
+    final range = Text(
+      '${formatTime(shift.openedAt)} – ${formatTime(shift.closedAt ?? shift.openedAt)}'
+      '${shift.openedByName.isEmpty ? '' : ' · ${shift.openedByName}'}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+    );
+    final orders = Text(
+      '${summary?.completedOrders ?? 0} orders',
+      style: const TextStyle(
+        fontSize: 13,
+        color: AppColors.inkMuted,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 112,
-            child: Text(
-              formatDate(shift.openedAt),
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              '${formatTime(shift.openedAt)} – ${formatTime(shift.closedAt ?? shift.openedAt)}'
-              '${shift.openedByName.isEmpty ? '' : ' · ${shift.openedByName}'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            '${summary?.completedOrders ?? 0} orders',
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.inkMuted,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          SizedBox(
-            width: 76,
-            child: Text(
-              formatMoney(summary?.totalRevenue ?? 0),
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 520) {
+            // Phone: two short lines instead of squeezed columns.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [Expanded(child: date), total]),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Expanded(child: range),
+                    const SizedBox(width: AppSpacing.sm),
+                    orders,
+                  ],
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              SizedBox(width: 112, child: date),
+              Expanded(child: range),
+              const SizedBox(width: AppSpacing.sm),
+              orders,
+              const SizedBox(width: AppSpacing.md),
+              SizedBox(width: 76, child: total),
+            ],
+          );
+        },
       ),
     );
   }

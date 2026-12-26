@@ -34,8 +34,19 @@ abstract final class AppSpacing {
 
 abstract final class AppRadius {
   static const double sm = 6;
-  static const double md = 8;
+  static const double md = 10;
   static const double lg = 12;
+}
+
+/// Screen padding: 16 on phones, 24 on larger screens (8-point grid).
+abstract final class AppInsets {
+  static EdgeInsets page(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    return EdgeInsets.all(phone ? AppSpacing.md : AppSpacing.lg);
+  }
+
+  static bool isPhone(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 600;
 }
 
 /// Shared text styles that are not part of the theme.
@@ -147,7 +158,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         titleSpacing: AppSpacing.md,
-        toolbarHeight: 60,
+        toolbarHeight: 56,
         titleTextStyle: TextStyle(fontFamily: 'Roboto', 
           fontSize: 17,
           fontWeight: FontWeight.w700,
@@ -288,6 +299,24 @@ abstract final class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: AppColors.borderStrong,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: const BorderSide(color: AppColors.border),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,

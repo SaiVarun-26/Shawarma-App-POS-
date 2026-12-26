@@ -16,10 +16,13 @@ import '../../../shift/domain/shift.dart';
 import '../../../shift/presentation/shift_providers.dart';
 
 /// Cart, payment method and the single PLACE ORDER action.
+///
+/// Shown in the side panel on wide screens and in a tall bottom sheet on
+/// phones. In the sheet it closes itself right after an order is placed.
 class CartPanel extends ConsumerWidget {
   const CartPanel({super.key, this.compact = false, this.onClose});
 
-  /// True when shown inside the bottom sheet on narrow screens.
+  /// True when shown inside the bottom sheet on phones.
   final bool compact;
   final VoidCallback? onClose;
 
@@ -57,31 +60,55 @@ class CartPanel extends ConsumerWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 12, AppSpacing.sm, 10),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              2,
+              AppSpacing.sm,
+              10,
+            ),
             child: Row(
               children: [
-                Text('Current order', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Current order',
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 if (shift != null)
-                  Text(
-                    'Next #$nextNumber',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.inkFaint,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      'Next #$nextNumber',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkMuted,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 const Spacer(),
                 if (!cart.isEmpty)
                   TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                     onPressed: cart.isPlacing ? null : controller.clear,
                     child: const Text('Clear cart'),
                   ),
                 if (compact && onClose != null)
                   IconButton(
                     tooltip: 'Close cart',
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(Icons.close, size: 22),
                     onPressed: onClose,
                   ),
               ],
@@ -102,7 +129,7 @@ class CartPanel extends ConsumerWidget {
                     ),
                     itemCount: cart.items.length,
                     separatorBuilder: (context, index) =>
-                        const Divider(height: 20),
+                        const Divider(height: 24),
                     itemBuilder: (context, index) => _CartLineRow(
                       item: cart.items[index],
                       enabled: !cart.isPlacing,
@@ -122,7 +149,7 @@ class CartPanel extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _OrderNoteField(),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     const Text(
@@ -140,7 +167,7 @@ class CartPanel extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -149,13 +176,30 @@ class CartPanel extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const Spacer(),
-                    Text(formatMoney(cart.grandTotal), style: AppText.moneyLarge),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: Text(
+                        formatMoney(cart.grandTotal),
+                        key: ValueKey(cart.grandTotal),
+                        style: AppText.moneyLarge,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 SegmentedButton<PaymentMethod>(
                   expandedInsets: EdgeInsets.zero,
                   showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    minimumSize: WidgetStatePropertyAll(Size(0, 48)),
+                    textStyle: WidgetStatePropertyAll(
+                      TextStyle(
+                        fontFamily: 'Roboto',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                   segments: const [
                     ButtonSegment<PaymentMethod>(
                       value: PaymentMethod.cash,
@@ -275,44 +319,47 @@ class _CartLineRow extends ConsumerWidget {
         ? item.variantName
         : '${item.variantName} · ${item.note}';
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.inkMuted,
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: item.note == null
+                          ? AppColors.inkMuted
+                          : AppColors.amber,
+                      fontWeight: item.note == null
+                          ? FontWeight.w400
+                          : FontWeight.w600,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              tooltip: 'Remove ${item.name}',
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.delete_outline, size: 19, color: AppColors.inkMuted),
-              onPressed: enabled ? () => controller.remove(item.lineId) : null,
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              formatMoney(item.lineTotal),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
@@ -325,12 +372,12 @@ class _CartLineRow extends ConsumerWidget {
               onTap: enabled ? () => controller.decrement(item.lineId) : null,
             ),
             SizedBox(
-              width: 34,
+              width: 36,
               child: Text(
                 '${item.quantity}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
@@ -342,29 +389,25 @@ class _CartLineRow extends ConsumerWidget {
               onTap: enabled ? () => controller.increment(item.lineId) : null,
             ),
             const Spacer(),
-            InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              onTap: enabled ? () => _editNote(context, ref) : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Text(
-                  item.note == null ? 'Add customization' : 'Edit customization',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
-                  ),
-                ),
+            TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: enabled ? () => _editNote(context, ref) : null,
+              child: Text(
+                item.note == null ? 'Add customization' : 'Edit customization',
+                style: const TextStyle(fontSize: 13),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              formatMoney(item.lineTotal),
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()],
+            IconButton(
+              tooltip: 'Remove ${item.name}',
+              icon: const Icon(
+                Icons.delete_outline,
+                size: 21,
+                color: AppColors.inkMuted,
               ),
+              onPressed: enabled ? () => controller.remove(item.lineId) : null,
             ),
           ],
         ),
@@ -394,8 +437,8 @@ class _QtyButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             child: Icon(icon, size: 20, color: AppColors.ink),
           ),
         ),

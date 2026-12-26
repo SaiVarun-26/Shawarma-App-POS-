@@ -50,24 +50,51 @@ class AnalyticsScreen extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoColumns = constraints.maxWidth >= 900;
+        final narrow = constraints.maxWidth < 560;
+        final topCategoryRevenue = analytics.categorySales.isEmpty
+            ? 0.0
+            : analytics.categorySales
+                  .map((sale) => sale.revenue)
+                  .reduce((a, b) => a > b ? a : b);
         final peakChart = _chartCard(
           title: 'Peak hours',
           subtitle: 'Orders placed per hour (24-hour clock)',
           child: BarChart(
             data: hourBars,
             labelEvery: 3,
-            height: 200,
+            height: narrow ? 170 : 200,
             color: AppColors.primary,
           ),
         );
         final categoryChart = _chartCard(
           title: 'Category sales',
           subtitle: 'Revenue by menu category, collected orders',
-          child: BarChart(
-            data: categoryBars,
-            height: 200,
-            color: AppColors.ink,
-          ),
+          // Phones get a ranked list so category names stay readable.
+          child: narrow
+              ? (analytics.categorySales.isEmpty
+                    ? const Text(
+                        'No collected sales yet.',
+                        style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
+                      )
+                    : RankedBarList(
+                        color: AppColors.ink,
+                        items: [
+                          for (final sale in analytics.categorySales)
+                            RankedBar(
+                              label: sale.label,
+                              fraction: topCategoryRevenue <= 0
+                                  ? 0
+                                  : sale.revenue / topCategoryRevenue,
+                              trailing:
+                                  '${sale.quantity} sold · ${formatMoney(sale.revenue)}',
+                            ),
+                        ],
+                      ))
+              : BarChart(
+                  data: categoryBars,
+                  height: 200,
+                  color: AppColors.ink,
+                ),
         );
         final bestSellers = _chartCard(
           title: 'Best sellers',
@@ -123,7 +150,7 @@ class AnalyticsScreen extends ConsumerWidget {
         );
 
         return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: AppInsets.page(context),
           children: [
             Text('Analytics', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 2),

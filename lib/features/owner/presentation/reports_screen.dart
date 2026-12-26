@@ -262,7 +262,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         );
 
         return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: AppInsets.page(context),
           children: [
             Text('Reports', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 2),
@@ -308,7 +308,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       AppButton(
                         label: 'Generate PDF report',
                         icon: Icons.picture_as_pdf_outlined,
-                        height: 44,
+                        height: 48,
                         isLoading: _exporting,
                         onPressed: () => _exportPdf(report),
                       ),
@@ -467,7 +467,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       AppButton(
                         label: 'Import file',
                         icon: Icons.upload_file_outlined,
-                        height: 44,
+                        height: 48,
                         isLoading: _importing,
                         onPressed: _importFile,
                       ),
@@ -475,14 +475,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         label: 'CSV template',
                         icon: Icons.download_outlined,
                         tone: AppButtonTone.secondary,
-                        height: 44,
+                        height: 48,
                         onPressed: _downloadTemplate,
                       ),
                       AppButton(
                         label: 'Export JSON backup',
                         icon: Icons.archive_outlined,
                         tone: AppButtonTone.secondary,
-                        height: 44,
+                        height: 48,
                         onPressed: _exportBackup,
                       ),
                     ],

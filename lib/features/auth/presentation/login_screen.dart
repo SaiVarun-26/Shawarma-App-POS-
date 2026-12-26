@@ -22,7 +22,7 @@ class LoginScreen extends ConsumerWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: AppInsets.page(context),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -57,20 +57,26 @@ class _BrandHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const AppLogo(size: 42),
+        const AppLogo(size: 44),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Shawarma Craver',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text(
-              'Restaurant POS & Kitchen Display',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Shawarma Craver',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              Text(
+                'Restaurant POS & Kitchen Display',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -208,6 +214,7 @@ class _SignInCardState extends ConsumerState<_SignInCard> {
             label: 'Sign in',
             icon: Icons.login,
             expand: true,
+            height: 54,
             isLoading: _busy,
             onPressed: _submit,
           ),

@@ -20,7 +20,7 @@ class SettingsScreen extends ConsumerWidget {
     final isFirebase = ref.watch(backendModeProvider) == BackendMode.firebase;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: AppInsets.page(context),
       children: [
         Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 2),
@@ -165,23 +165,35 @@ class _BusinessFormState extends ConsumerState<_BusinessForm> {
             decoration: const InputDecoration(labelText: 'Address (shown on reports)'),
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone'),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: TextField(
-                  controller: _gstin,
-                  decoration: const InputDecoration(labelText: 'GSTIN (optional)'),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final phoneField = TextField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone'),
+              );
+              final gstinField = TextField(
+                controller: _gstin,
+                decoration: const InputDecoration(labelText: 'GSTIN (optional)'),
+              );
+              if (constraints.maxWidth < 460) {
+                // Phones: one field per row so labels never truncate.
+                return Column(
+                  children: [
+                    phoneField,
+                    const SizedBox(height: AppSpacing.md),
+                    gstinField,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: phoneField),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: gstinField),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.md),
           TextField(
@@ -210,7 +222,8 @@ class _BusinessFormState extends ConsumerState<_BusinessForm> {
             child: AppButton(
               label: 'Save settings',
               icon: Icons.save_outlined,
-              height: 44,
+              height: 48,
+              expand: AppInsets.isPhone(context),
               isLoading: _saving,
               onPressed: _save,
             ),

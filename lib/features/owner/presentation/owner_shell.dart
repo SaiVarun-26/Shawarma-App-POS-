@@ -29,6 +29,9 @@ class _Destination {
 
 /// Owner workspace: dashboard, analytics, reports, menu, staff and settings.
 /// Only the Owner can open or close the shop.
+///
+/// Phones use a compact app bar (compact shift action and avatar) and a
+/// bottom navigation bar; wide screens use the navigation rail.
 class OwnerShell extends ConsumerStatefulWidget {
   const OwnerShell({super.key});
 
@@ -106,44 +109,55 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
     ];
     final current = _destinations[_index];
     final settings = ref.watch(businessSettingsValueProvider);
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = width < 600;
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: AppSpacing.md,
         title: Row(
           children: [
-            const AppLogo(size: 32),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  settings.restaurantName,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.1,
+            AppLogo(size: phone ? 28 : 32),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    settings.restaurantName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.1,
+                    ),
                   ),
-                ),
-                Text(
-                  'Owner · ${current.label}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.inkMuted,
+                  Text(
+                    'Owner · ${current.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
         actions: [
-          const BackendModeChip(),
-          const SizedBox(width: AppSpacing.sm),
-          const _ShiftControl(),
-          const SizedBox(width: AppSpacing.sm),
-          const AccountMenu(),
-          const SizedBox(width: AppSpacing.sm),
+          if (!phone) ...[
+            const BackendModeChip(),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          _ShiftControl(compact: phone),
+          if (!phone) const SizedBox(width: AppSpacing.sm),
+          AccountMenu(compact: phone),
+          if (!phone) const SizedBox(width: AppSpacing.sm),
         ],
         bottom: appBarDivider(),
       ),
@@ -177,6 +191,10 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
               Expanded(child: IndexedStack(index: _index, children: pages)),
               NavigationBar(
                 selectedIndex: _index,
+                height: 64,
+                labelBehavior: width < 440
+                    ? NavigationDestinationLabelBehavior.onlyShowSelected
+                    : NavigationDestinationLabelBehavior.alwaysShow,
                 onDestinationSelected: (index) => setState(() => _index = index),
                 destinations: [
                   for (final destination in _destinations)
@@ -196,19 +214,61 @@ class _OwnerShellState extends ConsumerState<OwnerShell> {
 }
 
 /// Open Shop / Close Shop action with the live shift status.
+///
+/// [compact] is the phone app bar version: "Open" button when the shop is
+/// closed, a lock icon button with a green dot when a shift is open.
 class _ShiftControl extends ConsumerWidget {
-  const _ShiftControl();
+  const _ShiftControl({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shift = ref.watch(activeShiftProvider).value;
     final now = ref.watch(nowProvider).value ?? DateTime.now();
     if (shift == null) {
+      if (compact) {
+        return Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.sm),
+          child: AppButton(
+            label: 'Open',
+            icon: Icons.storefront_outlined,
+            height: 40,
+            onPressed: () => openShopFlow(context, ref),
+          ),
+        );
+      }
       return AppButton(
         label: 'Open Shop',
         icon: Icons.storefront_outlined,
-        height: 40,
+        height: 44,
         onPressed: () => openShopFlow(context, ref),
+      );
+    }
+    if (compact) {
+      return Tooltip(
+        message: 'Close shop',
+        child: IconButton(
+          onPressed: () => closeShopFlow(context, ref, shift),
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(Icons.lock_outline, size: 22),
+              Positioned(
+                right: -2,
+                top: -1,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: const BoxDecoration(
+                    color: AppColors.green,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
     return Row(
@@ -225,7 +285,7 @@ class _ShiftControl extends ConsumerWidget {
           label: 'Close Shop',
           icon: Icons.lock_outline,
           tone: AppButtonTone.secondary,
-          height: 40,
+          height: 44,
           onPressed: () => closeShopFlow(context, ref, shift),
         ),
       ],

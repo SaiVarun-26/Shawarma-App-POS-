@@ -6,8 +6,12 @@ import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 
 /// Signed-in staff chip with the sign-out action.
+///
+/// [compact] shows only the avatar so it fits in the phone app bar.
 class AccountMenu extends ConsumerWidget {
-  const AccountMenu({super.key});
+  const AccountMenu({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -16,6 +20,51 @@ class AccountMenu extends ConsumerWidget {
     final initial = user.name.trim().isEmpty
         ? '?'
         : user.name.trim()[0].toUpperCase();
+    final avatar = CircleAvatar(
+      radius: 15,
+      backgroundColor: AppColors.primarySoft,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+    final trigger = compact
+        ? SizedBox(width: 48, height: 48, child: Center(child: avatar))
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                avatar,
+                const SizedBox(width: AppSpacing.sm),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      user.name,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    Text(
+                      user.role.label,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
     return PopupMenuButton<String>(
       tooltip: 'Account',
       position: PopupMenuPosition.under,
@@ -62,48 +111,7 @@ class AccountMenu extends ConsumerWidget {
           ),
         ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 15,
-              backgroundColor: AppColors.primarySoft,
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  user.name,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-                Text(
-                  user.role.label,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.inkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      child: trigger,
     );
   }
 }

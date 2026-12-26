@@ -15,14 +15,9 @@ class StaffManagementScreen extends ConsumerWidget {
   const StaffManagementScreen({super.key});
 
   Future<void> _openAddStaff(BuildContext context, WidgetRef ref) async {
-    final created = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: const _AddStaffForm(),
-        ),
-      ),
+    final created = await showAppSheet<bool>(
+      context,
+      builder: (sheetContext) => const _AddStaffForm(),
     );
     if (created == true && context.mounted) {
       showAppSnack(context, 'Staff account created.');
@@ -59,7 +54,7 @@ class StaffManagementScreen extends ConsumerWidget {
     final me = ref.watch(currentUserProvider).value;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: AppInsets.page(context),
       children: [
         Wrap(
           spacing: AppSpacing.md,
@@ -85,7 +80,7 @@ class StaffManagementScreen extends ConsumerWidget {
             AppButton(
               label: 'Add staff',
               icon: Icons.person_add_alt,
-              height: 44,
+              height: 48,
               onPressed: () => _openAddStaff(context, ref),
             ),
           ],
@@ -134,20 +129,20 @@ class StaffManagementScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  member.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              Text(
+                                member.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.sm),
                               StatusBadge(
                                 label: member.role.label,
                                 foreground: member.isOwner
@@ -157,14 +152,12 @@ class StaffManagementScreen extends ConsumerWidget {
                                     ? AppColors.blueSoft
                                     : AppColors.background,
                               ),
-                              if (!member.active) ...[
-                                const SizedBox(width: 6),
+                              if (!member.active)
                                 const StatusBadge(
                                   label: 'Disabled',
                                   foreground: AppColors.red,
                                   background: AppColors.redSoft,
                                 ),
-                              ],
                             ],
                           ),
                           const SizedBox(height: 2),
@@ -265,7 +258,12 @@ class _AddStaffFormState extends ConsumerState<_AddStaffForm> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -323,20 +321,28 @@ class _AddStaffFormState extends ConsumerState<_AddStaffForm> {
             ],
             const SizedBox(height: AppSpacing.lg),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                  onPressed: _saving
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: const Text('Cancel'),
+                Expanded(
+                  child: AppButton(
+                    label: 'Cancel',
+                    tone: AppButtonTone.secondary,
+                    height: 48,
+                    expand: true,
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                AppButton(
-                  label: 'Create account',
-                  height: 44,
-                  isLoading: _saving,
-                  onPressed: _save,
+                Expanded(
+                  flex: 2,
+                  child: AppButton(
+                    label: 'Create account',
+                    height: 48,
+                    expand: true,
+                    isLoading: _saving,
+                    onPressed: _save,
+                  ),
                 ),
               ],
             ),

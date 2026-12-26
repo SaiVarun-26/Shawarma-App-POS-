@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'app_button.dart';
 
 /// Thin bottom border for app bars.
 PreferredSize appBarDivider() => const PreferredSize(
@@ -96,7 +97,8 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
-/// Simple single-field text dialog. Returns null when cancelled.
+/// Simple single-field text prompt shown as a bottom sheet (thumb friendly).
+/// Returns null when cancelled.
 Future<String?> showTextPromptDialog(
   BuildContext context, {
   required String title,
@@ -106,32 +108,60 @@ Future<String?> showTextPromptDialog(
   int maxLines = 1,
 }) {
   final controller = TextEditingController(text: initialValue);
-  return showDialog<String>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: 380,
-        child: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: maxLines,
-          decoration: InputDecoration(labelText: label),
-          onSubmitted: maxLines == 1
-              ? (value) => Navigator.of(dialogContext).pop(value)
-              : null,
-        ),
+  return showAppSheet<String>(
+    context,
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-          child: Text(confirmLabel),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: Theme.of(sheetContext).textTheme.titleLarge),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: maxLines,
+            textInputAction: maxLines == 1
+                ? TextInputAction.done
+                : TextInputAction.newline,
+            decoration: InputDecoration(labelText: label),
+            onSubmitted: maxLines == 1
+                ? (value) => Navigator.of(sheetContext).pop(value)
+                : null,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: 'Cancel',
+                  tone: AppButtonTone.secondary,
+                  height: 50,
+                  expand: true,
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                flex: 2,
+                child: AppButton(
+                  label: confirmLabel,
+                  height: 50,
+                  expand: true,
+                  onPressed: () =>
+                      Navigator.of(sheetContext).pop(controller.text),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   ).whenComplete(controller.dispose);
 }
